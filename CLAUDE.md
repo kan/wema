@@ -56,8 +56,8 @@ npm run lint         # リント (tsc --noEmit)
 - **`uses:` を足したり変えたりしたら `gh actions-lock` を再実行し、lockfile も同じコミットに入れる。lockfile は手で編集しない**
 - Dependabot は Actions の更新 PR で lockfile の該当行も作り直す
 - 検査が入れる拡張の版（`verify-lockfile.yml` の `--pin`）は、Dependabot と lockfile のどちらも追わない。lockfile の形式が上がって `--verify` が落ちたら、手元の `gh actions-lock` と同じ版に手で上げる
-- 別の repo の reusable workflow を呼ぶ行（`jobs.<id>.uses: owner/repo/...`）は lockfile では固定されない。commit の SHA で書く。今あるのは `tagpr.yml` と `tagpr-label.yml` が kan/tagpr-scripts の共通の workflow を呼ぶ 2 行だけで、SHA は 2 行とも subtree と揃える（「リリース PR（tagpr）の仕組み」）。その中の action（tagpr など）は tagpr-scripts の `actions.lock` が固定する
-- **Dependabot にはこの 2 行を上げさせない**（`dependabot.yml` の `ignore`）。SHA だけが上がると、subtree の写しと実際に動く workflow が食い違う。ignore を外さないこと
+- 別の repo の reusable workflow を呼ぶ行（`jobs.<id>.uses: owner/repo/...`）は lockfile では固定されない。commit の SHA で書く。今あるのは `tagpr.yml`、`tagpr-label.yml`、`release.yml` が kan/tagpr-scripts の共通の workflow を呼ぶ 3 行だけで、SHA は 3 行とも subtree と揃える（「リリース PR（tagpr）の仕組み」）。その中の action（tagpr など）は tagpr-scripts の `actions.lock` が固定する
+- **Dependabot にはこの 3 行を上げさせない**（`dependabot.yml` の `ignore`）。SHA だけが上がると、subtree の写しと実際に動く workflow が食い違う。ignore を外さないこと
 - `scripts/tagpr/.github/` は kan/tagpr-scripts の写しで、GitHub は読まない。ここでは触らない
 
 ## リリース手順
@@ -156,7 +156,7 @@ npm run lint         # リント (tsc --noEmit)
   ```
 
   - **`-S` を付ける。** subtree は `commit-tree` でコミットを作るので、`commit.gpgsign` が効かず未署名になる
-  - **同じ PR で、`tagpr.yml` と `tagpr-label.yml` の呼ぶ行（`uses: kan/tagpr-scripts/...@<SHA>`）の SHA を 2 行とも上げる。** 上げ先は取り込んだ tagpr-scripts の commit で、squash のコミットのメッセージにある `git-subtree-split` の SHA。wema の squash やマージのコミットの SHA ではない
+  - **同じ PR で、`tagpr.yml`、`tagpr-label.yml`、`release.yml` の呼ぶ行（`uses: kan/tagpr-scripts/...@<SHA>`）の SHA を 3 行とも上げる。** 上げ先は取り込んだ tagpr-scripts の commit で、squash のコミットのメッセージにある `git-subtree-split` の SHA。wema の squash やマージのコミットの SHA ではない
   - **この PR だけはマージコミットで入れる**（`gh pr merge <番号> --merge`）。subtree は前回の取り込みを自分のコミットから探すので、squash すると次の pull が壊れる
   - 取り込む PR は CHANGELOG に書かない（利用者に届かない）
   - テストは `cd scripts/tagpr && node --test 'test/*.node-test.mjs'`。名前が `*.test.*` でないので、`npm test`（vitest）には拾われない
@@ -441,6 +441,10 @@ class WemaBoard {
   // 履歴・同期
   batch<T>(fn: () => T, options?: { origin?: 'user' | 'agent' }): T;  // Undo 1 回分にまとめる
   applyRemote(deltas: HistoryDelta[]): void;  // readOnly/viewOnly でも適用、履歴に積まない
+  undo(): void;  // viewOnly では何もしない
+  redo(): void;  // viewOnly では何もしない
+  canUndo(): boolean;
+  canRedo(): boolean;
 
   // データ入出力
   exportData(): WemaBoardData;
