@@ -107,7 +107,7 @@ npm run lint         # リント (tsc --noEmit)
 
    マージの push で走る tagpr の run がマージコミットにタグを打ち（annotated に打ち直す）、同じ run が `release.yml` をそのタグで起動する。`release.yml` は kan/tagpr-scripts の共通の workflow `publish-npm.yml` を呼ぶだけで、ジョブは `publish / Build and check`、`publish / Stage on npm`、`publish / Create the GitHub release` の 3 つ。tgz を npm へ **stage** し（まだ公開されない）、その直後に GitHub Release（本文は CHANGELOG の節、`wema.html` を添付）を作る。動きは `scripts/tagpr/README.md` の「The npm publish workflow」にある。ここに書き写さない。`main` の push で動く `pages.yml` は、デモページを更新する。
 
-   **タグが打たれるまで main へ何もマージしない。** tagpr の run は前の run が終わるまで待ち、待っている run は新しい push の run に置き換えられる（cancelled になる）。置き換えられても、次の run がマージコミットの run を再実行してタグを打たせる（`scripts/tagpr/README.md` の「The tagpr workflow」）。**再実行できなかったときだけ**、run に警告が出て「already has `## [X.Y.Z]`」で赤になる（`release-prepare.mjs` が、最新のタグより新しい版の節を見つけると落ちる）。そのときはマージコミットの run を `gh run rerun <run-id>` で手で再実行する。版だけ上がったリリース PR が draft で残ることがある。**その PR はマージしない。** タグが打たれた後、次に成功した push の run が閉じる（`scripts/tagpr/README.md` の「The tagpr workflow」）。タグが打たれたかは `git ls-remote --tags origin vX.Y.Z` で確かめる。
+   **タグが打たれるまで main へ何もマージしない。** 後の push の run が先に走ると「already has `## [X.Y.Z]`」で赤になる（`release-prepare.mjs` が、最新のタグより新しい版の節を見つけると落ちる）が、待っているマージの run がタグを打つので、赤い run は再実行しなくてよい（`scripts/tagpr/README.md` の「The tagpr workflow」）。**マージコミットの run が落ちたか（原因を直してから）、手で取り消されたときは、その run を `gh run rerun <run-id>` で手で再実行する**（自動では再実行されない）。版だけ上がったリリース PR が draft で残ることがある。**その PR はマージしない。** タグが打たれた後、次に成功した push の run が閉じる（`scripts/tagpr/README.md` の「The tagpr workflow」）。タグが打たれたかは `git ls-remote --tags origin vX.Y.Z` で確かめる。
 
    リリースの直後は `## [Unreleased]` が空なので、次に CHANGELOG を書くまで、main への push の tagpr の run は tagpr を走らせずに notice 付きの成功で終わり、リリース PR は作られない。
 
